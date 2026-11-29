@@ -51,6 +51,12 @@ def test_tracking_empty_and_unknown_order(client):
     assert client.get("/confirmation/ORD-9999").status_code == 404
 
 
+def test_tracking_form_without_order_number_returns_to_tracking_page(client):
+    response = client.post("/track_order", data={"order_number": ""})
+    assert response.status_code == 302
+    assert response.headers["Location"].endswith("/track_order")
+
+
 def test_order_status_partial_reflects_status_without_persisting_changes(client, app, order):
     response = client.get(f"/order-confirmation/{order}/status")
     assert response.status_code == 200

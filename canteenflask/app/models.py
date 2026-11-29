@@ -74,6 +74,7 @@ class Order(db.Model):
     ready_at = db.Column(db.DateTime(timezone=True), nullable=True)
     completed_at = db.Column(db.DateTime(timezone=True), nullable=True)
     cancelled_at = db.Column(db.DateTime(timezone=True), nullable=True)
+    description     = db.Column(db.Text,       nullable=True)
 
     # Relationship to line items
     items = db.relationship("OrderItem", back_populates="order", cascade="all, delete-orphan")

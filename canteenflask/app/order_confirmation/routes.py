@@ -37,24 +37,28 @@ def timeago(value):
 
 @order_confirmation_bp.route("/track")
 def track():
-   
+    print("track route is being used")
     raw_q = request.args.get("order_number", "").strip()
     clean_q = raw_q.lstrip("#")  # Handles both "#ORD-0450" and "ORD-0450"
+    
     if not clean_q:
         return redirect(url_for("main.index"))  # Adjust to your home blueprint endpoint
 
     # Match exact order number (case-insensitive) OR phone number (newest order first)
+    print(f"Searching for order with query: {clean_q}")
+
+    normalized_q = clean_q.lstrip("#").strip()
+    if normalized_q.isdigit():
+        normalized_q = f"ORD-{normalized_q.zfill(4)}"
+
     order = (
-        Order.query.filter(or_(
-                Order.order_number.ilike(clean_q),
-                Order.phone.ilike(f"%{clean_q}%")
-            )
-        )
-        .order_by(Order.created_at.desc())
-        .first()
+        Order.query.filter(Order.order_number.ilike(normalized_q)).first()
+        if normalized_q
+        else None
     )
-    
+    print(f"Found order: {order}")
     if order:
+        
         return redirect(
             url_for("order_confirmation.index", order_number=order.order_number)
         )
@@ -73,7 +77,7 @@ def track():
 
 @order_confirmation_bp.route("/<order_number>")
 def index(order_number):
-    
+    print("index route is being used")
     clean_number = order_number.strip().lstrip("#")
 
     order = Order.query.filter(Order.order_number.ilike(clean_number)).first()

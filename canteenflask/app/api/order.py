@@ -64,6 +64,8 @@ def create_order():
     if not customer_name or not phone:
         return jsonify({"error": "Missing required fields: 'customer_name' and 'customer_phone' are mandatory."}), 400
 
+    kitchen_notes = data.get('kitchen_notes')
+
     order_number = _next_order_number()
     # 3. Create the base Order instance
     new_order = Order(
@@ -71,7 +73,8 @@ def create_order():
         customer_name=customer_name,
         phone=phone,
         status=Order.STATUS_PENDING,
-        total_price=0.0
+        total_price=0.0,
+        description=kitchen_notes
     )
 
     total_price = 0.0
@@ -105,25 +108,6 @@ def create_order():
     return jsonify(_serialize_created_order(new_order)), 201
 
 
-#create order using session cart
-@order_api.route('/create', methods=['POST'])
-def create_order2():
-    from app.services.order_service import create_order_from_cart
-    order = create_order_from_cart(
-        customer_name=request.form.get("customer_name"),
-        customer_phone=request.form.get("customer_phone"),
-        kitchen_notes=request.form.get("kitchen_notes", "")
-    )
-    return jsonify({
-        "success": True,
-        "id": order.id,
-        "customer_name": order.customer_name,
-        "total_price": float(order.total_amount),
-        "status": order.status,
-        "created_at": order.created_at.isoformat(),
-        "redirect_url": f"/confirmation/{order.order_number}"
-    }), 201
-
 def _serialize_order(order):
     return {
         "id": order.id,
@@ -133,6 +117,7 @@ def _serialize_order(order):
         "status": order.status,
         "total_price": float(order.total_price),
         "created_at": order.created_at.isoformat(),
+        "kitchen_notes": order.description,
         "items": [
             {
                 "menu_item_id": item.menu_item_id,

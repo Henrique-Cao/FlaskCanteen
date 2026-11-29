@@ -5,9 +5,9 @@
 
 
 <div class="container py-4 py-md-4" style="max-width: 960px;">
-    <div class="back-btn mb-3">
-        <a href="javascript:history.back()" class="link-secondary text-decoration-none"> <i class="bi bi-arrow-left"></i> Back to Menu</a>
-    </div>
+    {# <div class="back-btn mb-3">
+        <a href="{{ url_for('menu') }}" class="link-secondary text-decoration-none"> <i class="bi bi-arrow-left"></i> Back to Menu</a>
+    </div> #}
 
     <div class="card ticket-card mx-auto bg-white rounded-4 p-4 px-md-5 p-md-4">
         {% if order %}
@@ -15,7 +15,7 @@
             <div class="card-header-top d-flex justify-content-between">
                 <p class="card-title">Order Confirmation</p>
                 <div class="subtext">
-                 1 min ago
+                {{ order.created_at|timeago }}
                 </div>
             </div>
             <h2 class="card-order-number"># {{ order.order_number }}</h2>
@@ -84,8 +84,8 @@
         {% endif %}
     </div>
     <div class="confirmation-actions d-flex w-100 gap-3 py-5">
-        <button type="button" class="btn btn-outline-warm w-100"> <i class="bi bi-arrow-clockwise"></i> Refresh </button>
-        <button type="button" class="btn btn-primary w-100"> <i class="bi bi-cart"></i> Order More </button>
+        <button type="button" class="btn btn-outline-warm w-100" onclick="location.reload()"> <i class="bi bi-arrow-clockwise"></i> Refresh </button>
+        <button type="button" class="btn btn-primary w-100" onclick="location.href='{{ url_for('main.index') }}'"> <i class="bi bi-cart"></i> Back to Menu </button>
     </div>
 </div>
 {% endblock %}

@@ -46,9 +46,9 @@
                 </div>
                 <div class="nav-links d-none d-lg-flex col-lg-4 d-none d-lg-flex justify-content-center align-items-center gap-4">
                 <!-- Add any action buttons or links for the navbar here -->
-                 <a class="nav-item-link" href="">Home</a>
-                 <a class="nav-item-link" href="#menu">Menu</a>
-                <a class="nav-item-link" href="">Track</a>
+                 <a class="nav-item-link" href="{{ url_for('main.index') }}#home">Home</a>
+                 <a class="nav-item-link" href="{{ url_for('main.index') }}#menu">Menu</a>
+                <a class="nav-item-link" href="{{ url_for('main.index') }}#track">Track</a>
                 </div>
                 
                 <div class="nav-actions col-6 col-lg-4 d-flex justify-content-end align-items-center gap-2">
@@ -81,7 +81,7 @@
          
         <div class="mobile-bottom-nav d-lg-none px-4">
             
-            <a class="bottom-nav-item" href="">
+            <a class="bottom-nav-item" href="{{ url_for('main.index') }}#menu">
                 <i class="bi bi-cup-hot-fill"></i>
                 <div class="nav-label">Menu</div>
             </a>

@@ -45,16 +45,14 @@ def track_order():
 
 @main_bp.route('/track_order', methods=['POST'])
 def redirect_tracking():
-    if request.method == 'POST':
-        # 1. Get submitted digits from <input name="order_number">
-        submitted_digits = request.form.get('order_number', '')
-        # 2. Format the submitted order number
-        order_number = format_order_number(submitted_digits)
-        
-        # 3. Redirect if a number was provided, otherwise show an error
-        if order_number:
-            return redirect(url_for('main.confirmation', order_number=order_number))
-        
-        flash("No order found with that ID. Please check your receipt and try again.", "danger")
+    submitted_digits = request.form.get('order_number', '')
+    order_number = format_order_number(submitted_digits)
+    
+    print(f"Received tracking request for submitted digits: {submitted_digits}")
+    print(f"Formatted order number: {order_number}")
+    if order_number:
+        print(f"Redirecting to confirmation page for order number: {order_number}")
+        return redirect(url_for('main.confirmation', order_number=order_number))
 
-    return render_template('main.confirmation.html', order_number=submitted_digits)
+    flash("No order found with that ID. Please check your receipt and try again.", "danger")
+    return redirect(url_for('main.track_order'))

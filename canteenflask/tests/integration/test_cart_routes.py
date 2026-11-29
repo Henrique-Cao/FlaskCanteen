@@ -2,6 +2,17 @@ from app.extensions import db
 from app.models import MenuItem
 
 
+def test_legacy_checkout_routes_are_not_registered(app):
+    routes = {rule.rule for rule in app.url_map.iter_rules()}
+    assert "/cart/" not in routes
+    assert "/cart/checkout" not in routes
+    assert "/api/order/create" not in routes
+
+
+def test_home_page_renders_after_checkout_route_removal(client):
+    assert client.get("/").status_code == 200
+
+
 def test_cart_quantity_modal_and_clear(client, menu_item):
     assert client.get("/cart/count").get_data(as_text=True) == ""
     empty = client.get("/cart/modal")

@@ -75,6 +75,14 @@ function renderOrderDetails(order) {
         itemElement.querySelector('.item-price').textContent = `$${item.price ?? '0.00'}`;
         detailItemsList.appendChild(itemElement);
     }
+    const detailCustomerNotes = document.querySelector('.detail-customer-notes');
+    detailCustomerNotes.textContent = order.kitchen_notes ?? order.description ?? '';
+    if (!detailCustomerNotes.textContent) {
+        detailCustomerNotes.parentElement.classList.add('d-none');
+    } else {
+        detailCustomerNotes.parentElement.classList.remove('d-none');
+    }
+
     const detailTotalPrice = document.querySelector('.detail-total-price');
     detailTotalPrice.textContent = `$${order.total_price ?? order.total ?? '0.00'}`;
     const detailBtnPrimary = document.getElementById('markAsCompletedBtn');

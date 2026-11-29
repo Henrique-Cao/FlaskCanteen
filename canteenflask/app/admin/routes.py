@@ -67,12 +67,7 @@ def analytics_content():
 @admin_bp.route('/manage-menu', methods=['GET'])
 def manage_menu():
     search_query = request.args.get('search', '').strip()
-    
-    # # 1. Select the core lookup dataset from SQLite database
-    # query = MenuItem.query
-    # if search_query:
-    #     query = query.filter(MenuItem.name.ilike(f"%{search_query}%"))
-    
+
     all_items = MenuItem.query.order_by(MenuItem.name.asc()).all()
     
   
