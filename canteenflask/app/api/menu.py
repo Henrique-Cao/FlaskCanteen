@@ -6,6 +6,8 @@ from app.extensions import db
 from app.models import MenuItem
 from PIL import Image, ImageOps
 
+from app.utils.decorators import admin_required
+
 menu_api = Blueprint('menu_api', __name__)
 
 
@@ -49,6 +51,7 @@ def get_menu_item_details(item_id):
 
 
 @menu_api.route('/', methods=['POST'])
+@admin_required
 def add_menu_item():
     
     # Because we used FormData in JS, we read text like this:
@@ -106,6 +109,7 @@ def add_menu_item():
 
 
 @menu_api.route('/update/<int:item_id>', methods=['POST'])
+@admin_required
 def update_menu_item(item_id):
     item = MenuItem.query.get_or_404(item_id)
     item.name = request.form.get('editName')
@@ -148,6 +152,7 @@ def update_menu_item(item_id):
 
 
 @menu_api.route('/<int:item_id>', methods=['DELETE'])
+@admin_required
 def delete_menu_item(item_id):
     try:
         # 1. Look for the item by its ID

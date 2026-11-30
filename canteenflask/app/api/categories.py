@@ -1,6 +1,7 @@
 from flask import Blueprint, jsonify, request, flash
 from app.extensions import db
 from app.models import Category
+from app.utils.decorators import admin_required
 
 categories_api = Blueprint('categories_api', __name__)
 
@@ -17,6 +18,7 @@ def get_all_categories():
     return jsonify(serialized_categories), 200
 
 @categories_api.route('/add', methods=['POST'])
+@admin_required
 def add_category():
     data = request.get_json()
     category_name = data.get('name')
@@ -44,6 +46,7 @@ def add_category():
     
 
 @categories_api.route('/delete/<int:category_id>', methods=['POST'])
+@admin_required
 def delete_category(category_id):
     category = Category.query.get_or_404(category_id)
     db.session.delete(category)
@@ -55,6 +58,7 @@ def delete_category(category_id):
     }), 200
 
 @categories_api.route('/reorder', methods=['POST'])
+@admin_required
 def reorder_categories():
 
     data = request.get_json()
@@ -69,6 +73,7 @@ def reorder_categories():
     db.session.commit()
     return jsonify({'success': True, 'message': 'Categories reordered successfully!'}), 200
 @categories_api.route('/update/<int:category_id>', methods=['POST'])
+@admin_required
 def update_category(category_id):
     category = Category.query.get_or_404(category_id)
     data = request.get_json()

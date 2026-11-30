@@ -4,6 +4,8 @@ from app.extensions import db
 from app.models import MenuItem, Order, OrderItem
 from datetime import datetime, timedelta, timezone
 
+from app.utils.decorators import admin_required
+
 
 # Singapore is permanently fixed at UTC+8
 SG_TZ = timezone(timedelta(hours=8))
@@ -163,6 +165,7 @@ def get_order_details(order_number):
 
 # modify order status (for admin)
 @order_api.route('/<int:order_id>/status', methods=['PUT'])
+@admin_required
 def update_order_status(order_id):
 
     data = request.get_json() or {}
@@ -193,6 +196,7 @@ def update_order_status(order_id):
 
 # mark order as completed (for admin)
 @order_api.route('/<int:order_id>/complete', methods=['PUT'])
+@admin_required
 def complete_order(order_id):
 
     order = Order.query.get(order_id)
@@ -212,6 +216,7 @@ def complete_order(order_id):
     }), 200
 
 @order_api.route('/<int:order_id>/cancel', methods=['PUT'])
+@admin_required
 def cancel_order(order_id):
 
     order = Order.query.get(order_id)
