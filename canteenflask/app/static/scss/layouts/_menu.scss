@@ -1,4 +1,12 @@
 @import "../abstracts/variables";
+
+html {
+  scroll-behavior: smooth;
+}
+.menu-section {
+  // Leaves breathing room above the heading so the sticky bar doesn't overlap it
+  scroll-margin-top: 5rem;
+}
 .menu-container {
     max-width: 600px; 
 }

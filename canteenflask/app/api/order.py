@@ -120,6 +120,7 @@ def _serialize_order(order):
         "total_price": float(order.total_price),
         "created_at": order.created_at.isoformat(),
         "kitchen_notes": order.description,
+        "elapsed_time": _format_elapsed_time((datetime.now() - order.created_at).total_seconds()) if order.created_at else None,
         "items": [
             {
                 "menu_item_id": item.menu_item_id,
@@ -129,6 +130,20 @@ def _serialize_order(order):
             } for item in order.items
         ]
     }
+
+
+def _format_elapsed_time(seconds):
+    units = (
+        (86400, "day", "days"),
+        (3600, "hour", "hours"),
+        (60, "min", "mins"),
+        (1, "sec", "secs"),
+    )
+    for unit_seconds, singular, plural in units:
+        if seconds >= unit_seconds:
+            value = round(seconds / unit_seconds)
+            return f"{value} {singular if value == 1 else plural}"
+    return "0 secs"
 
 # Get all orders (for admin view)
 @order_api.route('/', methods=['GET'])

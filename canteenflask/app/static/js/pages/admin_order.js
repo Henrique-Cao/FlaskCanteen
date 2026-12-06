@@ -65,7 +65,7 @@ function renderOrderDetails(order) {
     const detailCustomerPhone = document.querySelector('.detail-customer-phone');
     detailCustomerPhone.textContent = order.phone ?? '';
     const detailTime = document.querySelector('.detail-time');
-    detailTime.textContent = order.placed_time ?? 'just now';
+    detailTime.textContent = order.elapsed_time + ' ago';
     const detailItemsList = document.querySelector('.detail-items-list');
     for (const item of order.items ?? []) {
         const itemTemplate = document.getElementById('order-detail-item-template');

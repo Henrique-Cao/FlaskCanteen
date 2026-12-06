@@ -821,6 +821,18 @@ p.lead {
   border-top: 1px dashed #DCD6CD !important;
 }
 
+.hero-content-limit {
+  max-width: 440px;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+.menu-section {
+  scroll-margin-top: 5rem;
+}
+
 .menu-container {
   max-width: 600px;
 }
@@ -874,6 +886,66 @@ p.lead {
   height: 110px;
   -o-object-fit: cover;
      object-fit: cover;
+}
+
+.menu-add-btn,
+.menu-stepper-btn {
+  min-height: 2.75rem;
+  border-radius: 0.75rem;
+  font-weight: 600;
+}
+.menu-add-btn:focus-visible,
+.menu-stepper-btn:focus-visible {
+  outline: 2px solid hsl(12, 52%, 35%);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .menu-add-btn,
+  .menu-stepper-btn {
+    transition: none;
+    transform: none !important;
+  }
+}
+
+.menu-add-btn {
+  min-width: 5.5rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid hsl(12, 52%, 35%);
+  background-color: hsl(12, 52%, 35%);
+  color: hsl(0, 0%, 100%);
+}
+@media (hover: hover) {
+  .menu-add-btn:not(:disabled):hover {
+    background-color: hsl(12, 52%, 30%);
+    border-color: hsl(12, 52%, 30%);
+    color: hsl(0, 0%, 100%);
+  }
+}
+
+.menu-stepper {
+  display: inline-flex;
+}
+
+.menu-stepper-btn {
+  width: 2.75rem;
+  padding: 0;
+  border: 1px solid hsl(12, 52%, 35%);
+  background-color: hsl(0, 0%, 100%);
+  color: hsl(12, 52%, 35%);
+  font-size: 1.25rem;
+  line-height: 1;
+}
+@media (hover: hover) {
+  .menu-stepper-btn:not(:disabled):hover {
+    background-color: hsl(12, 52%, 94%);
+    color: hsl(12, 52%, 35%);
+  }
+}
+
+.menu-quantity {
+  min-width: 1.5rem;
+  color: hsl(12, 10%, 15%);
+  font-variant-numeric: tabular-nums;
 }
 
 @media (max-width: 480px) {
