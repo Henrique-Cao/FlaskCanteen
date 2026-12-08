@@ -26,6 +26,7 @@ def test_order_from_cart_persists_snapshots_and_clears_session(client, app, menu
 
     with client.session_transaction() as session:
         assert "cart" not in session
+        assert session["order_ids"] == [payload["id"]]
     with app.app_context():
         order = db.session.get(Order, payload["id"])
         assert order.customer_name == "Test Customer"
@@ -43,6 +44,41 @@ def test_order_from_cart_persists_snapshots_and_clears_session(client, app, menu
     assert client.get("/order-confirmation/track", query_string={"order_number": number}).status_code == 302
 
 
+def test_recent_orders_are_limited_to_five_and_isolated_by_browser(client, app, menu_item):
+    created = []
+    for _ in range(6):
+        assert add_to_cart(client, menu_item).status_code == 200
+        response = client.post(
+            "/api/order/", json={"customer_name": "Test Customer", "customer_phone": "5550000"}
+        )
+        assert response.status_code == 201
+        payload = response.get_json()
+        created.append(payload)
+        assert client.get(payload["redirect_url"]).status_code == 200
+
+    with client.session_transaction() as session:
+        assert session["order_ids"] == [order["id"] for order in created[-5:]]
+
+    home = client.get("/").get_data(as_text=True)
+    numbers = [order["items"][0]["order_number"] for order in created]
+    assert numbers[0] not in home
+    assert all(number in home for number in numbers[1:])
+    assert [home.index(number) for number in reversed(numbers[1:])] == sorted(
+        home.index(number) for number in numbers[1:]
+    )
+    assert client.get(created[0]["redirect_url"]).status_code == 404
+    assert client.get(f"/order-confirmation/{numbers[0]}").status_code == 404
+    assert client.get(f"/order-confirmation/{created[0]['id']}/status").status_code == 404
+    for order in created[1:]:
+        assert client.get(order["redirect_url"]).status_code == 200
+        assert client.get(f"/order-confirmation/{order['id']}/status").status_code == 200
+
+    other_browser = app.test_client()
+    assert other_browser.get(created[-1]["redirect_url"]).status_code == 404
+    assert other_browser.get(f"/order-confirmation/{numbers[-1]}").status_code == 404
+    assert other_browser.get(f"/order-confirmation/{created[-1]['id']}/status").status_code == 404
+
+
 @pytest.mark.parametrize(
     ("cart", "details", "status"),
     [
@@ -54,11 +90,13 @@ def test_order_from_cart_persists_snapshots_and_clears_session(client, app, menu
 def test_invalid_order_does_not_create_order_or_clear_cart(client, app, menu_item, cart, details, status):
     with client.session_transaction() as session:
         session["cart"] = cart
+        session["order_ids"] = [42]
     response = client.post("/api/order/", json=details)
     assert response.status_code == status
     assert response.get_json()["error"]
     with client.session_transaction() as session:
         assert session["cart"] == cart
+        assert session["order_ids"] == [42]
     with app.app_context():
         assert db.session.query(Order).count() == 0
         assert db.session.query(OrderItem).count() == 0

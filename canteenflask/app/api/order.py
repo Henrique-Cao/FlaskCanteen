@@ -2,6 +2,7 @@
 from flask import Blueprint, jsonify, request, session
 from app.extensions import db
 from app.models import MenuItem, Order, OrderItem
+from app.services.order_service import remember_session_order
 from datetime import datetime, timedelta, timezone
 
 from app.utils.decorators import admin_required
@@ -103,6 +104,7 @@ def create_order():
     db.session.commit()
 
     # 6. Clear session cart after successful order creation
+    remember_session_order(new_order.id)
     session.pop('cart', None)
     session.modified = True
 
@@ -147,17 +149,20 @@ def _format_elapsed_time(seconds):
 
 # Get all orders (for admin view)
 @order_api.route('/', methods=['GET'])
+@admin_required
 def get_orders():
     orders = Order.query.order_by(Order.created_at.desc()).all()
     return jsonify([_serialize_order(order) for order in orders]), 200
 
 @order_api.route('/active', methods=['GET'])
+@admin_required
 def get_active_orders():
-    orders = Order.query.order_by(Order.created_at.desc()).all()
+    orders = Order.query.filter(Order.status != Order.STATUS_COMPLETED).order_by(Order.created_at.desc()).all()
 
     return jsonify([_serialize_order(order) for order in orders]), 200
 
 @order_api.route('/<string:order_number>', methods=['GET'])
+
 def get_order_details(order_number):
   
     order = Order.query.filter_by(order_number=order_number).first_or_404()

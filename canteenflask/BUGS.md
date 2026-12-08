@@ -1,130 +1,571 @@
 # Bug & Issue Tracker
 
-## 📥 Triage (Raw Notes)
-*Dump newly spotted bugs here before categorizing them.*
-- [ ] 
+Use the top-level checkbox to track whether an issue is resolved. Check off the recommendation tasks as they are completed. Re-test fixes and update the status before closing an item.
+
+## 📥 Triage
+
+- [ ] Add newly spotted bugs here before categorizing them.
 
 ---
 
-## 🚨 Critical (Security & Access Control)
+## 🚨 Critical — Security & Access Control
 
-### [Auth / Categories] Anonymous users can create a category
-- [x] **Status:** To Do
-- **Area:** Category creation route / endpoint & UI visibility
-- **Expected:** Unauthenticated users are blocked (401/403 or redirected to login), and creation controls are hidden from non-admins.
-- **Actual:** An anonymous user can submit and create a new menu category.
-- **Action:** Enforce server-side admin authentication/role checks on the POST/create handler (not just hiding the button in the template).
-- **Cause:** @admin_required decorator was applied to only admin routes and APIs did not get the same corverage
----
-
-## 🔴 High Priority (Core Flows & Auth)
-
-### [Order Tracking] Tracking only works for seeded data, not newly placed orders
-- [x] **Status:** To Do
-- **Area:** Order creation & order lookup/tracking query
-- **Expected:** Newly submitted orders appear and update properly on the order confirmation/tracking page.
-- **Actual:** Tracking works on pre-seeded database records but fails or returns nothing for newly inserted orders.
-- **Suspect Cause:** Mismatch between the ID/token returned on order creation and what the tracking route queries (e.g., primary key vs. order code, session binding, or uncommitted/missing default status field).
-- **Cause:** Query for orders code is incorrect
-### [Cart / Checkout] Placing an order does not clear the session cart
-- [x] **Status:** To Do
-- **Area:** Checkout / order submission handler
-- **Expected:** Once an order is successfully saved, the active session cart is cleared.
-- **Actual:** Previous cart items remain in the session after placing an order.
-- **Suspect Cause:** Missing `session.pop('cart', None)` (or equivalent cart reset + `session.modified = True`) after DB commit.
-- **Cause:** Linked to broken tracker
-### [Navigation] Cannot navigate to other tabs/pages from the order confirmation page
-- [x] **Status:** To Do
-- **Area:** Order confirmation template / layout navigation
-- **Expected:** Users can navigate back to the menu, order tracker, or other tabs from the confirmation screen.
-- **Actual:** Navigation links/tabs are missing, disabled, or trapped on the confirmation view.
-
-- **Cause:** Navigation links were not valid/correct
-
-### [Admin Auth] Admin logout button intermittently fails or requires multiple clicks
-- [x] **Status:** To Do
-- **Area:** Admin navbar / logout handler
-- **Expected:** A single click logs the admin out immediately and redirects cleanly.
-- **Actual:** Clicking logout sometimes does nothing or requires multiple clicks.
-- **Suspect Cause:** Overlapping clickable elements/z-index, form/HTMX swap conflict, or JS event listener firing inconsistently.
-
-- **Cause:** Button id was placed in the "Logout" label instead of the parent button it is in
----
-
-## 🟡 Medium Priority (Functional Bugs)
-
-### [Menu] Category search bar does not work
-- [x] **Status:** To Do
-- **Area:** Menu search input & filtering logic (frontend JS or backend query)
-- **Expected:** Typing in the search bar filters menu items/categories dynamically or on submit.
-- **Actual:** Search input does not filter results.
-- removed search bar
-
-### [Admin Orders] Time elapsed is not shown or updated
-- [x] **Status:** To Do
-- **Area:** Admin orders / kitchen display cards
-- **Expected:** Each active order displays how long ago it was placed and increments live (e.g., every second or minute).
-- **Actual:** Elapsed time is missing or static.
-- **Suspect Cause:** Missing timestamp data attribute on the order card or missing client-side `setInterval` timer calculation.
-
-### [Analytics Dashboard] Graph timing is hardcoded
-- [ ] **Status:** To Do
-- **
+- [x] **[Auth / Categories] Anonymous users can create a category**
+  - **Area:** Category creation route/API and UI visibility.
+  - **Expected:** Unauthenticated users are denied; creation controls are hidden from non-admins.
+  - **Actual:** Anonymous users can submit a request and create a menu category.
+  - **Cause:** The `@admin_required` decorator protected admin routes, but not the corresponding API.
+  - **Recommendations:**
+    - [x] Enforce admin authorization on the server-side create handler; hiding the UI control is not sufficient.
+    - [ ] Add tests for anonymous, regular-user, and admin requests.
 
 ---
 
-## Comprehensive Read-Only Code Audit (2026-12-06)
+## 🔴 High — Core Flows & Authentication
 
-Scope: Flask routes, models/services, active HTMX templates and JavaScript, configuration, and tests. The audit was static; the application and tests were not run because application startup can create database tables. No exploitable customer-controlled XSS path was substantiated in the active templates. Passwords use Werkzeug hashing, and checkout calculates prices/totals from database menu prices rather than client-submitted prices.
+- [x] **[Order Tracking] Newly placed orders are not tracked**
+  - **Area:** Order creation and tracking lookup.
+  - **Expected:** Newly submitted orders appear and update on the confirmation/tracking page.
+  - **Actual:** Tracking works for seeded records but fails or returns no result for newly created orders.
+  - **Cause:** The order-code lookup query is incorrect.
+  - **Recommendations:**
+    - [x] Ensure order creation returns the same identifier that the tracking route queries.
+    - [x] Add an integration test that creates an order and immediately tracks it.
 
-### Security findings summary
+- [x] **[Cart / Checkout] Successful checkout does not clear the session cart**
+  - **Area:** Checkout/order submission handler.
+  - **Expected:** The session cart is cleared after the order is saved successfully.
+  - **Actual:** Previously ordered items remain in the session.
+  - **Suspected cause:** Cart clearing is missing or is coupled to the tracking failure.
+  - **Recommendations:**
+    - [x] Clear the cart only after the database commit succeeds.
+    - [x] Verify the session is updated and that a failed checkout preserves the cart.
 
-| # | Severity | File | Lines | Finding | Confidence |
-|---|---|---|---|---|---|
-| 1 | HIGH | [app/__init__.py](app/__init__.py#L27) | 27 | Predictable fallback Flask secret can enable session forgery if deployed without configuration | 9/10 |
-| 2 | HIGH | [app/api/order.py](app/api/order.py#L149) | 149-169 | Public order APIs expose customer and order details | 10/10 |
-| 3 | MEDIUM | [app/api/analytics.py](app/api/analytics.py#L134) | 134-204 | Analytics API exposes operational business data without authentication | 10/10 |
-| 4 | MEDIUM | [app/api/menu.py](app/api/menu.py#L183) | 183-189 | Public endpoint can change menu availability | 10/10 |
-| 5 | MEDIUM | [app/api/menu.py](app/api/menu.py#L111) | 111-138 | Session-authenticated menu updates lack CSRF validation | 8/10 |
-| 6 | MEDIUM | [config.py](config.py#L18) | 18-19, 32-36 | Default configuration enables debug mode, risky if the development server is exposed | 8/10 |
+- [ ] **[Navigation] Confirmation page prevents navigation**
+  - **Area:** Order confirmation template/layout.
+  - **Expected:** Users can navigate to the menu, tracker, and other relevant pages.
+  - **Actual:** Links are missing, disabled, or do not work from the confirmation page.
+  - **Cause:** Navigation links were invalid or incorrect.
+  - **Recommendations:**
+    - [ ] Repair the links and verify destinations from desktop and mobile layouts.
+    - [ ] Add a template or browser test for confirmation-page navigation.
 
-### 1. Critical / High Priority
+- [x] **[Admin Auth] Logout intermittently fails or needs multiple clicks**
+  - **Area:** Admin navbar and logout handler.
+  - **Expected:** One click logs the admin out and redirects cleanly.
+  - **Actual:** Logout may do nothing or require repeated clicks.
+  - **Cause:** The button ID was placed on the “Logout” label instead of its parent button.
+  - **Recommendations:**
+    - [x] Move the ID and event handling to the actual button.
+    - [ ] Test logout with and without HTMX/JavaScript interactions.
 
-No confirmed Critical-severity finding. High findings:
+---
 
-1. **Predictable session signing key — HIGH.** Location: [app/__init__.py](app/__init__.py#L27), `create_app`. With `SECRET_KEY` unset, Flask uses the literal `default_secret_key`. Someone who knows an admin user ID could forge a Flask session and request `/admin/orders`. **Fix:** require a strong random secret at startup; rotate it if this fallback has been used.
-2. **Unauthenticated order data disclosure — HIGH.** Location: [app/api/order.py](app/api/order.py#L149), `get_orders`, `get_active_orders`, `get_order_details`. Without logging in, `GET /api/order/` or `/api/order/active` returns all orders; `GET /api/order/ORD-0001` returns an individual order. Responses include customer names, phone numbers, order details, and kitchen notes. **Fix:** require admin authorization for management/list endpoints; use a high-entropy per-order token and return minimal details for customer tracking.
+## 🟡 Medium — Functional Bugs
 
-### 2. Medium Priority
+- [ ] **[Admin Orders] Elapsed order time is missing or does not update**
+  - **Area:** Admin order cards/kitchen display.
+  - **Expected:** Each active order shows elapsed time and updates regularly.
+  - **Actual:** Elapsed time is missing or static.
+  - **Suspected cause:** Missing timestamp data on the card or missing client-side timer.
+  - **Recommendations:**
+    - [ ] Expose the order timestamp in a data attribute.
+    - [ ] Add a timer that updates at a sensible interval and test timezone handling.
 
-3. **Public analytics — MEDIUM.** Location: [app/api/analytics.py](app/api/analytics.py#L134), `get_analytics_data`. Unauthenticated `GET /api/analytics/` returns revenue, order counts, rush hours, and best sellers. **Fix:** protect the endpoint with admin authorization.
-4. **Public menu-availability mutation — MEDIUM.** Location: [app/api/menu.py](app/api/menu.py#L183), `toggle_menu_item_visibility`. Unauthenticated `POST /api/menu/toggle/1/false` commits an availability change. **Fix:** require admin authorization and CSRF validation.
-5. **Missing CSRF protection — MEDIUM.** Locations: [app/__init__.py](app/__init__.py#L17), `create_app`; [app/api/menu.py](app/api/menu.py#L111), `update_menu_item`. The app does not initialize CSRF protection, and the session-authenticated form POST accepts changes without a token. Shortly after admin login, a cross-site form can POST menu fields to `/api/menu/update/1` in browsers that send the recently created Lax cookie on a top-level POST. **Fix:** enforce CSRF tokens on session-authenticated state changes, including HTMX and fetch requests, and explicitly configure secure session-cookie attributes.
-6. **Unsafe debug default — MEDIUM.** Locations: [app/__init__.py](app/__init__.py#L17), [config.py](config.py#L18), [run.py](run.py#L12). With `FLASK_ENV` unset, the default maps to `DevelopmentConfig(DEBUG=True)`. The local server binds to loopback by default, but exposing it through a public bind/reverse proxy can expose debug error pages. **Fix:** require explicit production configuration, keep DEBUG off, and use a production WSGI server.
-7. **Adding an item without an image returns 500 — MEDIUM.** Location: [app/api/menu.py](app/api/menu.py#L55), `add_menu_item`. `saved_filename` is assigned only in the non-empty upload branch, then always used. An authorized admin POSTing valid item fields without an image triggers `UnboundLocalError`. **Fix:** initialize it to the placeholder filename before optional upload handling; validate all fields.
-8. **Editing an item without a replacement image removes its image — MEDIUM.** Location: [app/api/menu.py](app/api/menu.py#L119), `update_menu_item`. `saved_filename` defaults to `placeholder.jpg` and is assigned unconditionally. Editing only the name or price therefore replaces the stored image path. **Fix:** preserve the existing filename unless a valid replacement is uploaded; remove replaced files only after successful commit.
-9. **Unavailable items and invalid quantities can reach checkout — MEDIUM.** Locations: [app/api/order.py](app/api/order.py#L85), `create_order`; [app/api/cart.py](app/api/cart.py#L89), `update_quantity`. Checkout verifies item existence but not `is_available`; cart quantity has no strict integer, positive-value, or upper-bound validation. Add an item, have it marked unavailable, then checkout: an order can still be created. Posting `{"item_id":"1","quantity":"x"}` to `/api/cart/update_quantity` triggers a type error and 500; fractional or very large values can also cause invalid cart/order data. **Fix:** validate bounded integer quantities and reject unavailable items at checkout; reconcile stale cart items.
-10. **Order status transitions are not constrained — MEDIUM.** Location: [app/api/order.py](app/api/order.py#L184), `update_order_status`, `complete_order`, `cancel_order`. The dedicated completion/cancellation endpoints overwrite any existing state. Cancel an order, then `PUT /api/order/<id>/complete`; it succeeds. Completing then cancelling also succeeds. **Fix:** centralize allowed transitions and return `409 Conflict` for invalid transitions; set timestamps only on valid transitions.
-11. **Concurrent checkouts can collide on order numbers — MEDIUM.** Location: [app/api/order.py](app/api/order.py#L16), `_next_order_number` and `create_order`. The code scans existing numbers and picks max+1 outside a serialized allocation step. Two simultaneous checkouts can choose the same number; one commit then fails against the unique constraint with 500. **Fix:** use a database-backed sequence/counter or collision-resistant identifier; handle/retry unique conflicts with rollback.
-12. **Tracking poll changes transient state and never stops for cancellation — MEDIUM.** Locations: [app/order_confirmation/routes.py](app/order_confirmation/routes.py#L114); [app/templates/partials/_order_status_card.html](app/templates/partials/_order_status_card.html#L2). A GET status-partial request changes pending to `preparing` only in memory, so a later request reloads pending. Cancelled orders map to step 1 and continue `every 10m` polling. **Fix:** keep GET rendering side-effect free, persist real state changes through mutations, and treat cancelled/completed as terminal poll states.
-13. **History filters can fail or return unexpected results — MEDIUM.** Locations: [app/services/order_service.py](app/services/order_service.py#L64), `get_filtered_orders_query`; [app/admin/routes.py](app/admin/routes.py#L139), `order_history`. `/admin/history?start_date=not-a-date` raises uncaught `ValueError`. The page always filters to completed orders, but offers Pending and `Cancelled` filters; selecting those cannot show matching records. **Fix:** validate date inputs and return a user-facing 400; align status choices with the query and canonical lowercase statuses.
-14. **Analytics periods are inconsistent — MEDIUM.** Location: [app/api/analytics.py](app/api/analytics.py#L153), `get_analytics_data` / `_build_kpis`. Current-period orders are bounded by `ready_at`; prior-period orders are bounded by `created_at`. Both include ready and completed orders, while the KPI is named `orders_completed`. An order created in one period and marked ready in another can be attributed inconsistently. **Fix:** use the same event timestamp and status definition for both periods.
-15. **Deleting a menu item can remove it from historic receipts — MEDIUM.** Locations: [app/main/routes.py](app/main/routes.py#L32); [app/order_confirmation/routes.py](app/order_confirmation/routes.py#L91). Order lines retain snapshot names, but confirmation paths fetch/join the live menu item. Delete an item that appears in an order and open that confirmation; the historical line can be omitted. SQLite foreign-key enforcement is not enabled by the app factory, so dangling references may be possible. **Fix:** render from `OrderItem` snapshots and configure SQLite foreign-key behavior deliberately.
-16. **Errors are not consistently translated or rolled back — MEDIUM.** Locations: [app/api/categories.py](app/api/categories.py#L22); [app/api/menu.py](app/api/menu.py#L96); [app/api/analytics.py](app/api/analytics.py#L206); [app/services/order_service.py](app/services/order_service.py#L64). Duplicate category names can raise an uncaught `IntegrityError`; some handlers return raw exception text; malformed dates escape the route. **Fix:** validate before persistence, rollback failed commits, map conflicts to 409 and invalid input to 400, and log implementation details while returning client-safe messages.
-17. **Date filtering depends on host timezone — MEDIUM.** Locations: [app/models.py](app/models.py#L69); [app/services/order_service.py](app/services/order_service.py#L51); [app/services/analytics_service.py](app/services/analytics_service.py#L8). Orders default to Singapore-aware timestamps, but SQLite drops timezone metadata and several filters use naive `datetime.now()`. On a UTC host, “today” boundaries can shift. **Fix:** persist UTC, use consistent UTC query boundaries, and convert only for display/report grouping.
+- [x] **[Analytics Dashboard] Graph timing is hardcoded**
+  - **Area:** Analytics dashboard graph date/time ranges.
+  - **Expected:** Graph periods reflect the selected or current reporting period.
+  - **Actual:** Timing appears hardcoded.
+  - **Recommendations:**
+    - [x] Identify the hardcoded range and replace it with a configurable/date-driven period.
+    - [ ] Add tests for period boundaries and empty data.
 
-### 3. Low Priority / Improvements
+- [x] **[Menu] Category search bar does not work**
+  - **Resolution:** The search bar was removed. Reopen this item if search is reintroduced or the removal was not intended.
 
-18. **Unbounded order reads and N+1 queries.** Locations: [app/api/order.py](app/api/order.py#L149); [app/admin/routes.py](app/admin/routes.py#L92); [app/api/analytics.py](app/api/analytics.py#L153). Loading order history fetches all rows; lazy item/menu relationships can issue further queries per order. **Fix:** paginate/filter lists and use eager loading or aggregate queries.
-19. **Money and domain constraints rely on application/UI validation.** Location: [app/models.py](app/models.py#L38), `MenuItem` / `OrderItem`. Prices use binary floating-point and lack database checks; quantity also lacks a DB constraint. A crafted admin update can submit a negative price; fractional-cent arithmetic can accumulate rounding errors. **Fix:** use `Numeric`/`Decimal`, validate bounds, and add suitable DB constraints.
-20. **Menu HTMX controls permit rapid duplicate cart requests.** Location: [app/templates/menu/menu.html](app/templates/menu/menu.html#L151). Add/stepper buttons omit `hx-disabled-elt`, unlike cart modal buttons. Rapid clicks can issue duplicate requests and race with session-cookie updates. **Fix:** disable the initiating control while requests are in flight; consider idempotency/serialized updates if needed.
-21. **Navigation and accessibility defects.** Locations: [app/templates/base.html](app/templates/base.html#L88); [app/templates/partials/_filter_dropdown.html](app/templates/partials/_filter_dropdown.html#L13); [app/templates/admin/manage_menu.html](app/templates/admin/manage_menu.html#L117). Mobile Track and Cart links have empty `href`; the filter button has malformed `aria-expanded` markup (`a ria-expanded`); admin menu images lack alt text and some icon-only controls have no accessible name. **Fix:** wire real actions, correct ARIA, add alt/accessible labels, and verify keyboard/mobile behavior.
-22. **Parallel/inactive implementations increase maintenance risk.** Locations: [app/services/analytics_service.py](app/services/analytics_service.py#L1), `analytics_service1.py` / `analytics_service2.py`; [app/menu/routes.py](app/menu/routes.py#L1); [app/orders/routes.py](app/orders/routes.py#L1). The app factory registers the current `main`, `admin`, `api`, `cart`, and `order_confirmation` blueprints; parallel menu/orders routes and alternate analytics/templates/scripts are not on that registration path. A fix in an inactive implementation may not affect the running app. **Fix:** verify external imports, then consolidate or clearly archive inactive implementations.
+---
 
-### Implementation plan
+## 🔐 Security & Reliability Audit
+**Audit date:** 2026-12-06  
+**Scope:** Flask routes, models/services, active HTMX templates and JavaScript, configuration, and tests.  
+**Method:** Static audit only; the application and tests were not run because startup can create database tables. No exploitable customer-controlled XSS path was substantiated in active templates. Passwords use Werkzeug hashing, and checkout calculates prices from database menu prices rather than client-submitted prices.
 
-1. **Security boundary:** replace unsafe secret/debug defaults; protect order and analytics reads and menu visibility changes; add CSRF validation.
-2. **Order/cart integrity:** validate checkout inputs and availability, constrain lifecycle transitions, make order-number allocation race-safe, preserve historical snapshots, and fix menu image handling.
-3. **Errors and reporting:** validate filters, normalize timestamps, align analytics periods, and return consistent client-safe API errors with explicit rollback.
-4. **HTMX and accessibility:** prevent rapid duplicate cart mutations, stop terminal tracking polls, repair navigation/ARIA behavior.
-5. **Performance and maintainability:** paginate/eager-load order data, enforce money/domain constraints, and consolidate inactive code.
+### High Priority
+
+- [ ] **[Security] Predictable Flask session signing key**
+  - **Location:** [app/__init__.py](app/__init__.py#L27), `create_app`.
+  - **Finding:** If `SECRET_KEY` is unset, the app uses the literal `default_secret_key`. Anyone who knows an admin user ID may be able to forge a Flask session and access admin routes.
+  - **Recommendations:**
+    - [ ] Require a strong, randomly generated secret at startup; fail safely if it is missing.
+    - [ ] Rotate the key if the fallback has been used in a deployed environment.
+    - [ ] Add a startup/configuration test that rejects the fallback key.
+
+- [ ] **[Security / Privacy] Public order APIs disclose customer and order details**
+  - **Location:** [app/api/order.py](app/api/order.py#L149), `get_orders`, `get_active_orders`, `get_order_details`.
+  - **Finding:** Unauthenticated `GET /api/order/` and `/api/order/active` expose order lists; `GET /api/order/ORD-0001` exposes an individual order. Responses include customer names, phone numbers, order details, and kitchen notes.
+  - **Recommendations:**
+    - [ ] Require admin authorization for management/list endpoints.
+    - [ ] Use a high-entropy per-order token for customer tracking.
+    - [ ] Return only the minimum information required by customer tracking.
+    - [ ] Add authorization tests for each endpoint.
+
+### Medium Priority
+
+- [ ] **[Security] Analytics API is publicly accessible**
+  - **Location:** [app/api/analytics.py](app/api/analytics.py#L134), `get_analytics_data`.
+  - **Finding:** Unauthenticated `GET /api/analytics/` returns revenue, order counts, rush hours, and best sellers.
+  - **Recommendations:**
+    - [ ] Require admin authorization.
+    - [ ] Test that unauthenticated and non-admin requests are rejected.
+
+- [ ] **[Security] Menu availability can be changed without authentication**
+  - **Location:** [app/api/menu.py](app/api/menu.py#L183), `toggle_menu_item_visibility`.
+  - **Finding:** An unauthenticated POST, such as `/api/menu/toggle/1/false`, can change item availability.
+  - **Recommendations:**
+    - [ ] Require admin authorization.
+    - [ ] Add CSRF protection to the state-changing request.
+    - [ ] Test that unauthorized requests cannot alter availability.
+
+- [ ] **[Security] Session-authenticated menu updates lack CSRF protection**
+  - **Locations:** [app/__init__.py](app/__init__.py#L17), `create_app`; [app/api/menu.py](app/api/menu.py#L111), `update_menu_item`.
+  - **Finding:** The app does not initialize CSRF protection, and the menu update POST accepts changes without a token. A cross-site form may be able to submit changes while an admin is logged in.
+  - **Recommendations:**
+    - [ ] Enforce CSRF tokens on session-authenticated state changes, including HTMX and fetch requests.
+    - [ ] Configure secure session-cookie attributes explicitly.
+    - [ ] Add tests for missing, invalid, and valid CSRF tokens.
+
+- [ ] **[Configuration] Debug mode can be enabled by default**
+  - **Locations:** [app/__init__.py](app/__init__.py#L17), [config.py](config.py#L18), [run.py](run.py#L12).
+  - **Finding:** With `FLASK_ENV` unset, configuration falls back to `DevelopmentConfig(DEBUG=True)`. The local server binds to loopback by default, but exposing it through a public bind or reverse proxy could expose debug error pages.
+  - **Recommendations:**
+    - [ ] Require explicit production configuration and keep debug mode off in production.
+    - [ ] Use a production WSGI server rather than Flask’s development server.
+    - [ ] Verify deployment settings do not expose the debugger.
+
+- [ ] **[Menu] Adding an item without an image returns HTTP 500**
+  - **Location:** [app/api/menu.py](app/api/menu.py#L55), `add_menu_item`.
+  - **Finding:** `saved_filename` is assigned only when an image is uploaded, but is used unconditionally. A valid admin request without an image can trigger `UnboundLocalError`.
+  - **Recommendations:**
+    - [ ] Initialize the filename to the placeholder before optional upload handling.
+    - [ ] Validate required fields and test both image and no-image submissions.
+
+- [ ] **[Menu] Editing an item without a replacement image removes its current image**
+  - **Location:** [app/api/menu.py](app/api/menu.py#L119), `update_menu_item`.
+  - **Finding:** `saved_filename` defaults to `placeholder.jpg` and is assigned unconditionally. Editing only the name or price replaces the stored image path.
+  - **Recommendations:**
+    - [ ] Preserve the existing filename unless a valid replacement is uploaded.
+    - [ ] Remove replaced files only after the database commit succeeds.
+    - [ ] Test edits with and without a replacement image.
+
+- [ ] **[Cart / Checkout] Unavailable items and invalid quantities can reach checkout**
+  - **Locations:** [app/api/order.py](app/api/order.py#L85), `create_order`; [app/api/cart.py](app/api/cart.py#L89), `update_quantity`.
+  - **Finding:** Checkout checks item existence but not `is_available`. Cart quantities lack strict integer, positive-value, and upper-bound validation. A request such as `{"item_id":"1","quantity":"x"}` can cause a type error and HTTP 500; fractional or very large values may also create invalid cart/order data.
+  - **Recommendations:**
+    - [ ] Validate quantities as bounded positive integers.
+    - [ ] Reject unavailable items at checkout and reconcile stale cart items.
+    - [ ] Return a client-safe validation error instead of HTTP 500.
+    - [ ] Test malformed, fractional, negative, oversized, and unavailable-item requests.
+
+- [ ] **[Orders] Order status transitions are not constrained**
+  - **Location:** [app/api/order.py](app/api/order.py#L184), `update_order_status`, `complete_order`, `cancel_order`.
+  - **Finding:** Completion and cancellation endpoints can overwrite existing states. A cancelled order can subsequently be completed, and a completed order can be cancelled.
+  - **Recommendations:**
+    - [ ] Centralize and enforce allowed status transitions.
+    - [ ] Return `409 Conflict` for invalid transitions.
+    - [ ] Set status timestamps only after a valid transition.
+    - [ ] Test valid and invalid transition sequences.
+
+- [ ] **[Orders] Concurrent checkouts can collide on order numbers**
+  - **Location:** [app/api/order.py](app/api/order.py#L16), `_next_order_number` and `create_order`.
+  - **Finding:** The code scans existing numbers and selects max + 1 outside a serialized allocation step. Concurrent checkouts can choose the same number; one may fail its unique constraint and return HTTP 500.
+  - **Recommendations:**
+    - [ ] Use a database-backed sequence/counter or collision-resistant identifier.
+    - [ ] Handle unique conflicts with rollback and a safe retry where appropriate.
+    - [ ] Add a concurrency test.
+
+- [ ] **[Order Tracking] Polling changes transient state and does not stop for cancelled orders**
+  - **Locations:** [app/order_confirmation/routes.py](app/order_confirmation/routes.py#L114); [app/templates/partials/_order_status_card.html](app/templates/partials/_order_status_card.html#L2).
+  - **Finding:** A GET status-partial request changes `pending` to `preparing` only in memory, so a later request reloads the pending state. Cancelled orders map to step 1 and continue polling every 10 minutes.
+  - **Recommendations:**
+    - [ ] Keep GET requests side-effect free; persist state changes through mutation routes.
+    - [ ] Treat cancelled and completed orders as terminal polling states.
+    - [ ] Test persistence and polling behavior for each terminal status.
+
+- [ ] **[Admin History] Date filters can fail or return unexpected results**
+  - **Locations:** [app/services/order_service.py](app/services/order_service.py#L64), `get_filtered_orders_query`; [app/admin/routes.py](app/admin/routes.py#L139), `order_history`.
+  - **Finding:** `/admin/history?start_date=not-a-date` raises an uncaught `ValueError`. The page always filters to completed orders but offers Pending and Cancelled filters, so those selections cannot return matching records.
+  - **Recommendations:**
+    - [ ] Validate date input and return a user-facing `400` response for invalid values.
+    - [ ] Align available status filters with the query and canonical lowercase statuses.
+    - [ ] Test invalid dates and each offered status filter.
+
+- [ ] **[Analytics] Reporting periods use inconsistent timestamps and statuses**
+  - **Location:** [app/api/analytics.py](app/api/analytics.py#L153), `get_analytics_data` / `_build_kpis`.
+  - **Finding:** Current-period orders are bounded by `ready_at`, while prior-period orders are bounded by `created_at`. Both include ready and completed orders, although the KPI is named `orders_completed`. Orders created in one period and marked ready in another may be attributed inconsistently.
+  - **Recommendations:**
+    - [ ] Use the same event timestamp and status definition for both periods.
+    - [ ] Align KPI names with the statuses being counted.
+    - [ ] Test orders that cross reporting-period boundaries.
+
+- [ ] **[Orders] Deleting a menu item can remove it from historical receipts**
+  - **Locations:** [app/main/routes.py](app/main/routes.py#L32); [app/order_confirmation/routes.py](app/order_confirmation/routes.py#L91).
+  - **Finding:** Order lines store snapshot names, but confirmation paths fetch or join the live menu item. Deleting an item used in an order can cause its historical line to be omitted. SQLite foreign-key enforcement is not enabled by the app factory, so dangling references may also be possible.
+  - **Recommendations:**
+    - [ ] Render historical order lines from `OrderItem` snapshots.
+    - [ ] Configure SQLite foreign-key behavior deliberately.
+    - [ ] Test receipts after a referenced menu item is deleted or archived.
+
+- [ ] **[API / Services] Errors are not consistently translated or rolled back**
+  - **Locations:** [app/api/categories.py](app/api/categories.py#L22); [app/api/menu.py](app/api/menu.py#L96); [app/api/analytics.py](app/api/analytics.py#L206); [app/services/order_service.py](app/services/order_service.py#L64).
+  - **Finding:** Duplicate category names can raise an uncaught `IntegrityError`; some handlers return raw exception text; malformed dates escape the route.
+  - **Recommendations:**
+    - [ ] Validate input before persistence and roll back failed commits.
+    - [ ] Map conflicts to `409` and invalid input to `400`.
+    - [ ] Log implementation details while returning client-safe messages.
+    - [ ] Test duplicate, malformed, and database-error cases.
+
+- [ ] **[Date / Time] Date filtering depends on the host timezone**
+  - **Locations:** [app/models.py](app/models.py#L69); [app/services/order_service.py](app/services/order_service.py#L51); [app/services/analytics_service.py](app/services/analytics_service.py#L8).
+  - **Finding:** Orders default to Singapore-aware timestamps, but SQLite drops timezone metadata and several filters use naive `datetime.now()`. On a UTC host, “today” boundaries can shift.
+  - **Recommendations:**
+    - [ ] Persist and query timestamps consistently in UTC.
+    - [ ] Convert to local time only for display and report grouping.
+    - [ ] Test date boundaries under different host timezones.
+
+### Low Priority — Improvements
+
+- [ ] **[Performance] Order reads are unbounded and may trigger N+1 queries**
+  - **Locations:** [app/api/order.py](app/api/order.py#L149); [app/admin/routes.py](app/admin/routes.py#L92); [app/api/analytics.py](app/api/analytics.py#L153).
+  - **Finding:** Order history fetches all rows, and lazy item/menu relationships can issue further queries per order.
+  - **Recommendations:**
+    - [ ] Paginate and filter order lists.
+    - [ ] Use eager loading or aggregate queries where appropriate.
+    - [ ] Check query counts with representative data.
+
+- [ ] **[Data Integrity] Money and domain constraints rely on application/UI validation**
+  - **Location:** [app/models.py](app/models.py#L38), `MenuItem` / `OrderItem`.
+  - **Finding:** Prices use binary floating-point and lack database checks; quantity also lacks a database constraint. Crafted admin updates may submit negative prices, and fractional-cent arithmetic can accumulate rounding errors.
+  - **Recommendations:**
+    - [ ] Use `Numeric`/`Decimal` for monetary values.
+    - [ ] Validate bounds in application code and add suitable database constraints.
+    - [ ] Test price and quantity boundary cases.
+
+- [ ] **[Cart / HTMX] Rapid menu clicks can send duplicate cart requests**
+  - **Location:** [app/templates/menu/menu.html](app/templates/menu/menu.html#L151).
+  - **Finding:** Add/stepper buttons omit `hx-disabled-elt`, unlike cart modal buttons. Rapid clicks can issue duplicate requests and race with session-cookie updates.
+  - **Recommendations:**
+    - [ ] Disable the initiating control while a request is in flight.
+    - [ ] Consider idempotency or serialized updates if races remain possible.
+    - [ ] Test rapid repeated clicks.
+
+- [ ] **[Accessibility / Navigation] Mobile links and controls have accessibility defects**
+  - **Locations:** [app/templates/base.html](app/templates/base.html#L88); [app/templates/partials/_filter_dropdown.html](app/templates/partials/_filter_dropdown.html#L13); [app/templates/admin/manage_menu.html](app/templates/admin/manage_menu.html#L117).
+  - **Finding:** Mobile Track and Cart links have empty `href` values; the filter button has malformed `aria-expanded` markup (`a ria-expanded`); admin menu images lack alt text, and some icon-only controls have no accessible name.
+  - **Recommendations:**
+    - [ ] Wire mobile links to real actions and correct the ARIA attribute.
+    - [ ] Add image alt text and accessible names to icon-only controls.
+    - [ ] Verify keyboard, screen-reader, and mobile behavior.
+
+- [ ] **[Maintainability] Parallel or inactive implementations increase maintenance risk**
+  - **Locations:** [app/services/analytics_service.py](app/services/analytics_service.py#L1), `analytics_service1.py` / `analytics_service2.py`; [app/menu/routes.py](app/menu/routes.py#L1); [app/orders/routes.py](app/orders/routes.py#L1).
+  - **Finding:** The app factory registers the current `main`, `admin`, `api`, `cart`, and `order_confirmation` blueprints. Parallel menu/orders routes and alternate analytics/templates/scripts are not on that registration path. Fixes made in an inactive implementation may not affect the running app.
+  - **Recommendations:**
+    - [ ] Verify external imports and references before changing or deleting files.
+    - [ ] Consolidate duplicate implementations or clearly archive inactive ones.
+    - [ ] Document the active route/template path.
+
+---
+
+## Recommended Work Order
+
+- [ ] **1. Secure access:** Replace unsafe secret/debug defaults; protect order and analytics reads and menu availability changes; add CSRF validation.
+- [ ] **2. Protect order/cart integrity:** Validate checkout inputs and item availability, constrain status transitions, make order-number allocation race-safe, preserve historical snapshots, and fix menu image handling.
+- [ ] **3. Improve errors and reporting:** Validate filters, normalize timestamps, align analytics periods, and return consistent client-safe API errors with explicit rollback.
+- [ ] **4. Fix HTMX and accessibility:** Prevent duplicate cart mutations, stop terminal tracking polls, and repair navigation/ARIA behavior.
+- [ ] **5. Improve performance and maintainability:** Paginate and eager-load order data, enforce money/domain constraints, and consolidate inactive code.
+````// filepath: c:\Users\henri\Documents\Proj\canteenflask\BUGS.md
+# Bug & Issue Tracker
+
+Use the top-level checkbox to track whether an issue is resolved. Check off the recommendation tasks as they are completed. Re-test fixes and update the status before closing an item.
+
+## 📥 Triage
+
+- [ ] Add newly spotted bugs here before categorizing them.
+
+---
+
+## 🚨 Critical — Security & Access Control
+
+- [x] **[Auth / Categories] Anonymous users can create a category**
+  - **Area:** Category creation route/API and UI visibility.
+  - **Expected:** Unauthenticated users are denied; creation controls are hidden from non-admins.
+  - **Actual:** Anonymous users can submit a request and create a menu category.
+  - **Cause:** The `@admin_required` decorator protected admin routes, but not the corresponding API.
+  - **Recommendations:**
+    - [x] Enforce admin authorization on the server-side create handler; hiding the UI control is not sufficient.
+    - [ ] Add tests for anonymous, regular-user, and admin requests.
+
+---
+
+## 🔴 High — Core Flows & Authentication
+
+- [x] **[Order Tracking] Newly placed orders are not tracked**
+  - **Area:** Order creation and tracking lookup.
+  - **Expected:** Newly submitted orders appear and update on the confirmation/tracking page.
+  - **Actual:** Tracking works for seeded records but fails or returns no result for newly created orders.
+  - **Cause:** The order-code lookup query is incorrect.
+  - **Recommendations:**
+    - [x] Ensure order creation returns the same identifier that the tracking route queries.
+    - [x] Add an integration test that creates an order and immediately tracks it.
+
+- [x] **[Cart / Checkout] Successful checkout does not clear the session cart**
+  - **Area:** Checkout/order submission handler.
+  - **Expected:** The session cart is cleared after the order is saved successfully.
+  - **Actual:** Previously ordered items remain in the session.
+  - **Suspected cause:** Cart clearing is missing or is coupled to the tracking failure.
+  - **Recommendations:**
+    - [x] Clear the cart only after the database commit succeeds.
+    - [x] Verify the session is updated and that a failed checkout preserves the cart.
+
+- [ ] **[Navigation] Confirmation page prevents navigation**
+  - **Area:** Order confirmation template/layout.
+  - **Expected:** Users can navigate to the menu, tracker, and other relevant pages.
+  - **Actual:** Links are missing, disabled, or do not work from the confirmation page.
+  - **Cause:** Navigation links were invalid or incorrect.
+  - **Recommendations:**
+    - [ ] Repair the links and verify destinations from desktop and mobile layouts.
+    - [ ] Add a template or browser test for confirmation-page navigation.
+
+- [x] **[Admin Auth] Logout intermittently fails or needs multiple clicks**
+  - **Area:** Admin navbar and logout handler.
+  - **Expected:** One click logs the admin out and redirects cleanly.
+  - **Actual:** Logout may do nothing or require repeated clicks.
+  - **Cause:** The button ID was placed on the “Logout” label instead of its parent button.
+  - **Recommendations:**
+    - [x] Move the ID and event handling to the actual button.
+    - [ ] Test logout with and without HTMX/JavaScript interactions.
+
+---
+
+## 🟡 Medium — Functional Bugs
+
+- [ ] **[Admin Orders] Elapsed order time is missing or does not update**
+  - **Area:** Admin order cards/kitchen display.
+  - **Expected:** Each active order shows elapsed time and updates regularly.
+  - **Actual:** Elapsed time is missing or static.
+  - **Suspected cause:** Missing timestamp data on the card or missing client-side timer.
+  - **Recommendations:**
+    - [ ] Expose the order timestamp in a data attribute.
+    - [ ] Add a timer that updates at a sensible interval and test timezone handling.
+
+- [x] **[Analytics Dashboard] Graph timing is hardcoded**
+  - **Area:** Analytics dashboard graph date/time ranges.
+  - **Expected:** Graph periods reflect the selected or current reporting period.
+  - **Actual:** Timing appears hardcoded.
+  - **Recommendations:**
+    - [x] Identify the hardcoded range and replace it with a configurable/date-driven period.
+    - [ ] Add tests for period boundaries and empty data.
+
+- [x] **[Menu] Category search bar does not work**
+  - **Resolution:** The search bar was removed. Reopen this item if search is reintroduced or the removal was not intended.
+
+---
+
+## 🔐 Security & Reliability Audit
+**Audit date:** 2026-12-06  
+**Scope:** Flask routes, models/services, active HTMX templates and JavaScript, configuration, and tests.  
+**Method:** Static audit only; the application and tests were not run because startup can create database tables. No exploitable customer-controlled XSS path was substantiated in active templates. Passwords use Werkzeug hashing, and checkout calculates prices from database menu prices rather than client-submitted prices.
+
+### High Priority
+
+- [ ] **[Security] Predictable Flask session signing key**
+  - **Location:** [app/__init__.py](app/__init__.py#L27), `create_app`.
+  - **Finding:** If `SECRET_KEY` is unset, the app uses the literal `default_secret_key`. Anyone who knows an admin user ID may be able to forge a Flask session and access admin routes.
+  - **Recommendations:**
+    - [ ] Require a strong, randomly generated secret at startup; fail safely if it is missing.
+    - [ ] Rotate the key if the fallback has been used in a deployed environment.
+    - [ ] Add a startup/configuration test that rejects the fallback key.
+
+- [ ] **[Security / Privacy] Public order APIs disclose customer and order details**
+  - **Location:** [app/api/order.py](app/api/order.py#L149), `get_orders`, `get_active_orders`, `get_order_details`.
+  - **Finding:** Unauthenticated `GET /api/order/` and `/api/order/active` expose order lists; `GET /api/order/ORD-0001` exposes an individual order. Responses include customer names, phone numbers, order details, and kitchen notes.
+  - **Recommendations:**
+    - [ ] Require admin authorization for management/list endpoints.
+    - [ ] Use a high-entropy per-order token for customer tracking.
+    - [ ] Return only the minimum information required by customer tracking.
+    - [ ] Add authorization tests for each endpoint.
+
+### Medium Priority
+
+- [ ] **[Security] Analytics API is publicly accessible**
+  - **Location:** [app/api/analytics.py](app/api/analytics.py#L134), `get_analytics_data`.
+  - **Finding:** Unauthenticated `GET /api/analytics/` returns revenue, order counts, rush hours, and best sellers.
+  - **Recommendations:**
+    - [ ] Require admin authorization.
+    - [ ] Test that unauthenticated and non-admin requests are rejected.
+
+- [ ] **[Security] Menu availability can be changed without authentication**
+  - **Location:** [app/api/menu.py](app/api/menu.py#L183), `toggle_menu_item_visibility`.
+  - **Finding:** An unauthenticated POST, such as `/api/menu/toggle/1/false`, can change item availability.
+  - **Recommendations:**
+    - [ ] Require admin authorization.
+    - [ ] Add CSRF protection to the state-changing request.
+    - [ ] Test that unauthorized requests cannot alter availability.
+
+- [ ] **[Security] Session-authenticated menu updates lack CSRF protection**
+  - **Locations:** [app/__init__.py](app/__init__.py#L17), `create_app`; [app/api/menu.py](app/api/menu.py#L111), `update_menu_item`.
+  - **Finding:** The app does not initialize CSRF protection, and the menu update POST accepts changes without a token. A cross-site form may be able to submit changes while an admin is logged in.
+  - **Recommendations:**
+    - [ ] Enforce CSRF tokens on session-authenticated state changes, including HTMX and fetch requests.
+    - [ ] Configure secure session-cookie attributes explicitly.
+    - [ ] Add tests for missing, invalid, and valid CSRF tokens.
+
+- [ ] **[Configuration] Debug mode can be enabled by default**
+  - **Locations:** [app/__init__.py](app/__init__.py#L17), [config.py](config.py#L18), [run.py](run.py#L12).
+  - **Finding:** With `FLASK_ENV` unset, configuration falls back to `DevelopmentConfig(DEBUG=True)`. The local server binds to loopback by default, but exposing it through a public bind or reverse proxy could expose debug error pages.
+  - **Recommendations:**
+    - [ ] Require explicit production configuration and keep debug mode off in production.
+    - [ ] Use a production WSGI server rather than Flask’s development server.
+    - [ ] Verify deployment settings do not expose the debugger.
+
+- [ ] **[Menu] Adding an item without an image returns HTTP 500**
+  - **Location:** [app/api/menu.py](app/api/menu.py#L55), `add_menu_item`.
+  - **Finding:** `saved_filename` is assigned only when an image is uploaded, but is used unconditionally. A valid admin request without an image can trigger `UnboundLocalError`.
+  - **Recommendations:**
+    - [ ] Initialize the filename to the placeholder before optional upload handling.
+    - [ ] Validate required fields and test both image and no-image submissions.
+
+- [ ] **[Menu] Editing an item without a replacement image removes its current image**
+  - **Location:** [app/api/menu.py](app/api/menu.py#L119), `update_menu_item`.
+  - **Finding:** `saved_filename` defaults to `placeholder.jpg` and is assigned unconditionally. Editing only the name or price replaces the stored image path.
+  - **Recommendations:**
+    - [ ] Preserve the existing filename unless a valid replacement is uploaded.
+    - [ ] Remove replaced files only after the database commit succeeds.
+    - [ ] Test edits with and without a replacement image.
+
+- [ ] **[Cart / Checkout] Unavailable items and invalid quantities can reach checkout**
+  - **Locations:** [app/api/order.py](app/api/order.py#L85), `create_order`; [app/api/cart.py](app/api/cart.py#L89), `update_quantity`.
+  - **Finding:** Checkout checks item existence but not `is_available`. Cart quantities lack strict integer, positive-value, and upper-bound validation. A request such as `{"item_id":"1","quantity":"x"}` can cause a type error and HTTP 500; fractional or very large values may also create invalid cart/order data.
+  - **Recommendations:**
+    - [ ] Validate quantities as bounded positive integers.
+    - [ ] Reject unavailable items at checkout and reconcile stale cart items.
+    - [ ] Return a client-safe validation error instead of HTTP 500.
+    - [ ] Test malformed, fractional, negative, oversized, and unavailable-item requests.
+
+- [ ] **[Orders] Order status transitions are not constrained**
+  - **Location:** [app/api/order.py](app/api/order.py#L184), `update_order_status`, `complete_order`, `cancel_order`.
+  - **Finding:** Completion and cancellation endpoints can overwrite existing states. A cancelled order can subsequently be completed, and a completed order can be cancelled.
+  - **Recommendations:**
+    - [ ] Centralize and enforce allowed status transitions.
+    - [ ] Return `409 Conflict` for invalid transitions.
+    - [ ] Set status timestamps only after a valid transition.
+    - [ ] Test valid and invalid transition sequences.
+
+- [ ] **[Orders] Concurrent checkouts can collide on order numbers**
+  - **Location:** [app/api/order.py](app/api/order.py#L16), `_next_order_number` and `create_order`.
+  - **Finding:** The code scans existing numbers and selects max + 1 outside a serialized allocation step. Concurrent checkouts can choose the same number; one may fail its unique constraint and return HTTP 500.
+  - **Recommendations:**
+    - [ ] Use a database-backed sequence/counter or collision-resistant identifier.
+    - [ ] Handle unique conflicts with rollback and a safe retry where appropriate.
+    - [ ] Add a concurrency test.
+
+- [ ] **[Order Tracking] Polling changes transient state and does not stop for cancelled orders**
+  - **Locations:** [app/order_confirmation/routes.py](app/order_confirmation/routes.py#L114); [app/templates/partials/_order_status_card.html](app/templates/partials/_order_status_card.html#L2).
+  - **Finding:** A GET status-partial request changes `pending` to `preparing` only in memory, so a later request reloads the pending state. Cancelled orders map to step 1 and continue polling every 10 minutes.
+  - **Recommendations:**
+    - [ ] Keep GET requests side-effect free; persist state changes through mutation routes.
+    - [ ] Treat cancelled and completed orders as terminal polling states.
+    - [ ] Test persistence and polling behavior for each terminal status.
+
+- [ ] **[Admin History] Date filters can fail or return unexpected results**
+  - **Locations:** [app/services/order_service.py](app/services/order_service.py#L64), `get_filtered_orders_query`; [app/admin/routes.py](app/admin/routes.py#L139), `order_history`.
+  - **Finding:** `/admin/history?start_date=not-a-date` raises an uncaught `ValueError`. The page always filters to completed orders but offers Pending and Cancelled filters, so those selections cannot return matching records.
+  - **Recommendations:**
+    - [ ] Validate date input and return a user-facing `400` response for invalid values.
+    - [ ] Align available status filters with the query and canonical lowercase statuses.
+    - [ ] Test invalid dates and each offered status filter.
+
+- [ ] **[Analytics] Reporting periods use inconsistent timestamps and statuses**
+  - **Location:** [app/api/analytics.py](app/api/analytics.py#L153), `get_analytics_data` / `_build_kpis`.
+  - **Finding:** Current-period orders are bounded by `ready_at`, while prior-period orders are bounded by `created_at`. Both include ready and completed orders, although the KPI is named `orders_completed`. Orders created in one period and marked ready in another may be attributed inconsistently.
+  - **Recommendations:**
+    - [ ] Use the same event timestamp and status definition for both periods.
+    - [ ] Align KPI names with the statuses being counted.
+    - [ ] Test orders that cross reporting-period boundaries.
+
+- [ ] **[Orders] Deleting a menu item can remove it from historical receipts**
+  - **Locations:** [app/main/routes.py](app/main/routes.py#L32); [app/order_confirmation/routes.py](app/order_confirmation/routes.py#L91).
+  - **Finding:** Order lines store snapshot names, but confirmation paths fetch or join the live menu item. Deleting an item used in an order can cause its historical line to be omitted. SQLite foreign-key enforcement is not enabled by the app factory, so dangling references may also be possible.
+  - **Recommendations:**
+    - [ ] Render historical order lines from `OrderItem` snapshots.
+    - [ ] Configure SQLite foreign-key behavior deliberately.
+    - [ ] Test receipts after a referenced menu item is deleted or archived.
+
+- [ ] **[API / Services] Errors are not consistently translated or rolled back**
+  - **Locations:** [app/api/categories.py](app/api/categories.py#L22); [app/api/menu.py](app/api/menu.py#L96); [app/api/analytics.py](app/api/analytics.py#L206); [app/services/order_service.py](app/services/order_service.py#L64).
+  - **Finding:** Duplicate category names can raise an uncaught `IntegrityError`; some handlers return raw exception text; malformed dates escape the route.
+  - **Recommendations:**
+    - [ ] Validate input before persistence and roll back failed commits.
+    - [ ] Map conflicts to `409` and invalid input to `400`.
+    - [ ] Log implementation details while returning client-safe messages.
+    - [ ] Test duplicate, malformed, and database-error cases.
+
+- [ ] **[Date / Time] Date filtering depends on the host timezone**
+  - **Locations:** [app/models.py](app/models.py#L69); [app/services/order_service.py](app/services/order_service.py#L51); [app/services/analytics_service.py](app/services/analytics_service.py#L8).
+  - **Finding:** Orders default to Singapore-aware timestamps, but SQLite drops timezone metadata and several filters use naive `datetime.now()`. On a UTC host, “today” boundaries can shift.
+  - **Recommendations:**
+    - [ ] Persist and query timestamps consistently in UTC.
+    - [ ] Convert to local time only for display and report grouping.
+    - [ ] Test date boundaries under different host timezones.
+
+### Low Priority — Improvements
+
+- [ ] **[Performance] Order reads are unbounded and may trigger N+1 queries**
+  - **Locations:** [app/api/order.py](app/api/order.py#L149); [app/admin/routes.py](app/admin/routes.py#L92); [app/api/analytics.py](app/api/analytics.py#L153).
+  - **Finding:** Order history fetches all rows, and lazy item/menu relationships can issue further queries per order.
+  - **Recommendations:**
+    - [ ] Paginate and filter order lists.
+    - [ ] Use eager loading or aggregate queries where appropriate.
+    - [ ] Check query counts with representative data.
+
+- [ ] **[Data Integrity] Money and domain constraints rely on application/UI validation**
+  - **Location:** [app/models.py](app/models.py#L38), `MenuItem` / `OrderItem`.
+  - **Finding:** Prices use binary floating-point and lack database checks; quantity also lacks a database constraint. Crafted admin updates may submit negative prices, and fractional-cent arithmetic can accumulate rounding errors.
+  - **Recommendations:**
+    - [ ] Use `Numeric`/`Decimal` for monetary values.
+    - [ ] Validate bounds in application code and add suitable database constraints.
+    - [ ] Test price and quantity boundary cases.
+
+- [ ] **[Cart / HTMX] Rapid menu clicks can send duplicate cart requests**
+  - **Location:** [app/templates/menu/menu.html](app/templates/menu/menu.html#L151).
+  - **Finding:** Add/stepper buttons omit `hx-disabled-elt`, unlike cart modal buttons. Rapid clicks can issue duplicate requests and race with session-cookie updates.
+  - **Recommendations:**
+    - [ ] Disable the initiating control while a request is in flight.
+    - [ ] Consider idempotency or serialized updates if races remain possible.
+    - [ ] Test rapid repeated clicks.
+
+- [ ] **[Accessibility / Navigation] Mobile links and controls have accessibility defects**
+  - **Locations:** [app/templates/base.html](app/templates/base.html#L88); [app/templates/partials/_filter_dropdown.html](app/templates/partials/_filter_dropdown.html#L13); [app/templates/admin/manage_menu.html](app/templates/admin/manage_menu.html#L117).
+  - **Finding:** Mobile Track and Cart links have empty `href` values; the filter button has malformed `aria-expanded` markup (`a ria-expanded`); admin menu images lack alt text, and some icon-only controls have no accessible name.
+  - **Recommendations:**
+    - [ ] Wire mobile links to real actions and correct the ARIA attribute.
+    - [ ] Add image alt text and accessible names to icon-only controls.
+    - [ ] Verify keyboard, screen-reader, and mobile behavior.
+
+- [ ] **[Maintainability] Parallel or inactive implementations increase maintenance risk**
+  - **Locations:** [app/services/analytics_service.py](app/services/analytics_service.py#L1), `analytics_service1.py` / `analytics_service2.py`; [app/menu/routes.py](app/menu/routes.py#L1); [app/orders/routes.py](app/orders/routes.py#L1).
+  - **Finding:** The app factory registers the current `main`, `admin`, `api`, `cart`, and `order_confirmation` blueprints. Parallel menu/orders routes and alternate analytics/templates/scripts are not on that registration path. Fixes made in an inactive implementation may not affect the running app.
+  - **Recommendations:**
+    - [ ] Verify external imports and references before changing or deleting files.
+    - [ ] Consolidate duplicate implementations or clearly archive inactive ones.
+    - [ ] Document the active route/template path.
+
+---
+
+## Recommended Work Order
+
+- [ ] **1. Secure access:** Replace unsafe secret/debug defaults; protect order and analytics reads and menu availability changes; add CSRF validation.
+- [ ] **2. Protect order/cart integrity:** Validate checkout inputs and item availability, constrain status transitions, make order-number allocation race-safe, preserve historical snapshots, and fix menu image handling.
+- [ ] **3. Improve errors and reporting:** Validate filters, normalize timestamps, align analytics periods, and return consistent client-safe API errors with explicit rollback.
+- [ ] **4. Fix HTMX and accessibility:** Prevent duplicate cart mutations, stop terminal tracking polls, and repair navigation/ARIA behavior.
+- [ ] **5. Improve performance and maintainability:** Paginate and eager-load order data, enforce money/domain constraints, and consolidate inactive code.

@@ -157,13 +157,14 @@ $btn-focus-box-shadow:   0 0 0 0.2rem rgba($brand-primary, 0.25);
 // 7. Cards & Chit Surfaces
 // --------------------------------------------------------------------------
 $card-bg:                $bg-surface;
+$secondary-card-bg:       $bg-surface-sunken;
 $card-color:             $text-primary;
 $card-border-color:      $border-subtle;
 $card-border-width:      1px;
 $card-border-radius:     $border-radius-lg;
 $card-spacer-y:          1rem;
 $card-spacer-x:          1rem;
-$card-box-shadow:        $box-shadow;
+$card-box-shadow:        $box-shadow-sm;
 
 
 // --------------------------------------------------------------------------

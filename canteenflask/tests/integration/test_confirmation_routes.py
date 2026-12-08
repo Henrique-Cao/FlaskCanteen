@@ -21,6 +21,8 @@ def order(app, menu_item):
 
 @pytest.mark.parametrize("path", ["/confirmation/ORD-0042", "/order-confirmation/ord-0042"])
 def test_confirmation_displays_order_and_line_total(client, order, path):
+    with client.session_transaction() as session:
+        session["order_ids"] = [order]
     response = client.get(path)
     assert response.status_code == 200
     page = response.get_data(as_text=True)
@@ -31,33 +33,29 @@ def test_confirmation_displays_order_and_line_total(client, order, path):
     assert "$7.00" in page
 
 
-@pytest.mark.parametrize("query", ["#ord-0042", "5550042"])
-def test_tracking_redirects_to_matching_order(client, order, query):
-    response = client.get("/order-confirmation/track", query_string={"order_number": query})
+def test_tracking_redirects_to_recent_orders(client):
+    response = client.get("/order-confirmation/track")
     assert response.status_code == 302
-    assert response.headers["Location"].endswith("/order-confirmation/ORD-0042")
+    assert response.headers["Location"].endswith("/#track")
 
 
 def test_tracking_empty_and_unknown_order(client):
-    empty = client.get("/order-confirmation/track")
-    assert empty.status_code == 302
-    assert empty.headers["Location"].endswith("/")
-    missing = client.get("/order-confirmation/track", query_string={"order_number": "ORD-9999"})
-    assert missing.status_code == 200
-    assert "Order not found or unavailable." in missing.get_data(as_text=True)
+    home = client.get("/")
+    assert "No recent orders in this browser." in home.get_data(as_text=True)
     page = client.get("/order-confirmation/ORD-9999")
-    assert page.status_code == 200
-    assert "Order not found or unavailable." in page.get_data(as_text=True)
+    assert page.status_code == 404
     assert client.get("/confirmation/ORD-9999").status_code == 404
 
 
 def test_tracking_form_without_order_number_returns_to_tracking_page(client):
     response = client.post("/track_order", data={"order_number": ""})
     assert response.status_code == 302
-    assert response.headers["Location"].endswith("/track_order")
+    assert response.headers["Location"].endswith("/#track")
 
 
 def test_order_status_partial_reflects_status_without_persisting_changes(client, app, order):
+    with client.session_transaction() as session:
+        session["order_ids"] = [order]
     response = client.get(f"/order-confirmation/{order}/status")
     assert response.status_code == 200
     assert "Chef is cooking" in response.get_data(as_text=True)
@@ -70,3 +68,9 @@ def test_order_status_partial_reflects_status_without_persisting_changes(client,
     assert response.status_code == 200
     assert "ready at the pickup counter" in response.get_data(as_text=True)
     assert client.get("/order-confirmation/99999/status").status_code == 404
+
+
+def test_confirmation_and_status_require_order_in_session(client, order):
+    assert client.get("/confirmation/ORD-0042").status_code == 404
+    assert client.get("/order-confirmation/ORD-0042").status_code == 404
+    assert client.get(f"/order-confirmation/{order}/status").status_code == 404

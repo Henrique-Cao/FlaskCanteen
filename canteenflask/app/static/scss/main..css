@@ -418,9 +418,20 @@ p.lead {
   background-color: hsl(0, 0%, 100%);
   border: 1px solid hsl(12, 10%, 85%);
   border-radius: 1rem;
-  box-shadow: 0 4px 6px -1px rgba(44, 43, 41, 0.06), 0 2px 4px -2px rgba(44, 43, 41, 0.04);
+  box-shadow: 0 1px 2px rgba(44, 43, 41, 0.05);
   overflow: hidden;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.card.clickable, .clickable.order-card, .clickable.chit-card, .clickable.card-dish {
+  cursor: pointer;
+  background-color: hsl(12, 15%, 96%);
+}
+.card.clickable:hover, .clickable.order-card:hover, .clickable.chit-card:hover, .clickable.card-dish:hover {
+  border-color: rgba(199.92, 104.448, 80.58, 0.8);
+  background-color: rgba(246.33, 243.882, 243.27, 0.6);
+  box-shadow: 0 4px 6px -1px rgba(44, 43, 41, 0.06), 0 2px 4px -2px rgba(44, 43, 41, 0.04);
+  transform: scale(1.005);
+  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .card-dish {

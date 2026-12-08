@@ -1,9 +1,8 @@
 from datetime import datetime
 
-from flask import Blueprint, redirect, render_template, request, url_for
-from sqlalchemy import or_
+from flask import Blueprint, abort, redirect, render_template, url_for
 from app.models import MenuItem, Order, OrderItem
-from app.services.order_service import build_order_item_details
+from app.services.order_service import build_order_item_details, get_session_order_ids
 order_confirmation_bp = Blueprint("order_confirmation", __name__)
 
 
@@ -37,50 +36,19 @@ def timeago(value):
 
 @order_confirmation_bp.route("/track")
 def track():
-    print("track route is being used")
-    raw_q = request.args.get("order_number", "").strip()
-    clean_q = raw_q.lstrip("#")  # Handles both "#ORD-0450" and "ORD-0450"
-    
-    if not clean_q:
-        return redirect(url_for("main.index"))  # Adjust to your home blueprint endpoint
-
-    # Match exact order number (case-insensitive) OR phone number (newest order first)
-    print(f"Searching for order with query: {clean_q}")
-
-    normalized_q = clean_q.lstrip("#").strip()
-    if normalized_q.isdigit():
-        normalized_q = f"ORD-{normalized_q.zfill(4)}"
-
-    order = (
-        Order.query.filter(Order.order_number.ilike(normalized_q)).first()
-        if normalized_q
-        else None
-    )
-    print(f"Found order: {order}")
-    if order:
-        
-        return redirect(
-            url_for("order_confirmation.index", order_number=order.order_number)
-        )
-
-    total_amount = 0
-    # Reuses your existing confirmation template's empty/not-found state
-    return render_template(
-        "order_confirmation/order_confirmation.html",
-        order=None,
-        order_items=[],
-        order_number=raw_q,
-        items_with_details=[],
-        total_amount = total_amount
-    )
+    return redirect(url_for("main.index", _anchor="track"))
 
 
 @order_confirmation_bp.route("/<order_number>")
 def index(order_number):
-    print("index route is being used")
     clean_number = order_number.strip().lstrip("#")
 
-    order = Order.query.filter(Order.order_number.ilike(clean_number)).first()
+    order = Order.query.filter(
+        Order.order_number.ilike(clean_number),
+        Order.id.in_(get_session_order_ids())
+    ).first()
+    if order is None:
+        abort(404)
     order_items = []
     items_with_details = []
     total_amount = 0
@@ -112,6 +80,8 @@ def index(order_number):
 
 @order_confirmation_bp.route("/<int:order_id>/status", methods=["GET"])
 def order_status_partial(order_id):
+    if order_id not in get_session_order_ids():
+        abort(404)
     order = Order.query.get_or_404(order_id)
     order_status = order.status
     if order_status == Order.STATUS_PENDING:

@@ -88,9 +88,26 @@
       <span class="small text-muted">Order Tracker</span>
     </div>
     <div id="track" class="track-order-body">
-    </div>
+      {% if recent_orders %}
+      <div class="recent-order-list my-2">
+        {% for order in recent_orders %}
+        <div class="order-list-item">
+          <div class="card secondary clickable w-100 d-flex flex-row justify-content-between align-items-center gap-2 py-3 px-3"
+            onclick="location.href='{{ url_for('order_confirmation.index', order_number=order.order_number) }}'">
 
-    <!-- Track Order Inset Bar -->
+            <span class="fw-bold">Order #{{ order.order_number }}</span>
+            <br>
+            <div class="status-pill status-pending {{ order.status | lower }} py-2 px-3"> <div class="pulse-dot pulse-dot-{{ order.status | lower }}"></div> <label>{{ order.status | capitalize }}</label> </div>
+            <div><i class="bi bi-chevron-right text-muted"></i></div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p class="text-muted mb-0">No recent orders in this browser.</p>
+      {% endif %}
+    </div>
+    
     <form action="{{ url_for('order_confirmation.track') }}" method="GET" class="input-pill-group rounded-3 p-1 d-flex align-items-center gap-2">
       <div class="d-flex align-items-center gap-2 flex-grow-1 ps-2">
         <i class="bi bi-search text-muted flex-shrink-0" aria-hidden="true"></i>

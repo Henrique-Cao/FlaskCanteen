@@ -1,7 +1,17 @@
 # services/order_service.py
 from datetime import datetime, timedelta
+from flask import session
 from sqlalchemy import or_
 from app.models import Order
+
+
+def get_session_order_ids():
+    return session.get("order_ids", [])
+
+
+def remember_session_order(order_id):
+    order_ids = [existing_id for existing_id in get_session_order_ids() if existing_id != order_id]
+    session["order_ids"] = (order_ids + [order_id])[-5:]
 
 
 def build_order_item_details(order_item, menu_item):

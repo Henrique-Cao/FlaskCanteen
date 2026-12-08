@@ -8,7 +8,22 @@
   box-shadow: $card-box-shadow;
   overflow: hidden;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
+
+  &.clickable {
+    cursor: pointer;
+    background-color: $secondary-card-bg;
+    &:hover {
+      border-color: rgba($brand-primary, 0.8);
+      background-color: rgba($bg-surface-sunken, 0.6);
+      box-shadow: $box-shadow;
+      transform: scale(1.005);
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+  }
 }
+
+
+
 
 // Menu item card
 .card-dish {
@@ -125,3 +140,4 @@
     
   }
 }
+

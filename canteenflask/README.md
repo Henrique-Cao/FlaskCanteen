@@ -19,6 +19,12 @@ On macOS or Linux, replace the activation command with `source .venv/bin/activat
 
 The default SQLite database is `instance/club33.db`; the app creates missing tables on startup. See [configuration and deployment](../docs/configuration-and-deployment.md) before using non-development settings.
 
+## Customer order tracking
+
+After checkout, the confirmation page opens the newest order, and this browser's session remembers up to five recent orders. The homepage lists them newest first; a sixth order replaces the oldest in the list. Clearing browser data, logging out, or using another browser removes access to this session's list.
+
+The session is a signed client-side cookie, not an encrypted or server-side store. The existing predictable `SECRET_KEY` fallback and public single-order API must be addressed separately before session membership can provide reliable order privacy.
+
 ## Tests
 
 From this directory:
